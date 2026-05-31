@@ -1,0 +1,1389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sales Intelligence Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0f1e;
+    --surface: #0f172a;
+    --surface2: #141e35;
+    --border: rgba(59,130,246,0.12);
+    --blue: #3b82f6;
+    --blue-glow: rgba(59,130,246,0.2);
+    --green: #10b981;
+    --green-glow: rgba(16,185,129,0.2);
+    --amber: #f59e0b;
+    --amber-glow: rgba(245,158,11,0.2);
+    --pink: #ec4899;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --radius: 14px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* animated grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(59,130,246,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(59,130,246,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrapper {
+    position: relative;
+    z-index: 1;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 28px 24px;
+  }
+
+  /* ── HEADER ── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 32px;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .brand-icon {
+    width: 42px; height: 42px;
+    background: linear-gradient(135deg, var(--blue), var(--green));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+
+  h1 {
+    font-size: 1.55rem;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    background: linear-gradient(135deg, #e2e8f0 0%, var(--blue) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .subtitle {
+    font-size: 0.75rem;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    margin-top: 2px;
+  }
+
+  .live-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 0.72rem;
+    font-family: 'DM Mono', monospace;
+    color: var(--green);
+  }
+
+  .live-dot {
+    width: 7px; height: 7px;
+    background: var(--green);
+    border-radius: 50%;
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.8); }
+  }
+
+  /* ── FILTERS ── */
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    margin-bottom: 28px;
+    align-items: center;
+  }
+
+  .filter-label {
+    font-size: 0.7rem;
+    font-family: 'DM Mono', monospace;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    white-space: nowrap;
+  }
+
+  select {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 32px 8px 12px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.82rem;
+    cursor: pointer;
+    outline: none;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%2364748b'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    transition: border-color 0.2s;
+  }
+
+  select:hover, select:focus { border-color: var(--blue); }
+
+  .filter-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .range-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .range-value {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--blue);
+    min-width: 60px;
+  }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 120px;
+    height: 4px;
+    background: var(--surface2);
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px; height: 14px;
+    background: var(--blue);
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid var(--bg);
+    box-shadow: 0 0 8px var(--blue-glow);
+  }
+
+  .reset-btn {
+    margin-left: auto;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.78rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .reset-btn:hover {
+    border-color: var(--blue);
+    color: var(--blue);
+  }
+
+  /* ── KPI ROW ── */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+
+  .kpi-card.blue::before { background: linear-gradient(90deg, var(--blue), transparent); }
+  .kpi-card.green::before { background: linear-gradient(90deg, var(--green), transparent); }
+  .kpi-card.amber::before { background: linear-gradient(90deg, var(--amber), transparent); }
+  .kpi-card.pink::before { background: linear-gradient(90deg, var(--pink), transparent); }
+
+  .kpi-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+  }
+
+  .kpi-icon {
+    font-size: 1.4rem;
+    margin-bottom: 10px;
+    display: block;
+  }
+
+  .kpi-label {
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    margin-bottom: 6px;
+  }
+
+  .kpi-value {
+    font-size: 1.65rem;
+    font-weight: 800;
+    letter-spacing: -1px;
+    line-height: 1;
+  }
+
+  .kpi-card.blue .kpi-value { color: var(--blue); }
+  .kpi-card.green .kpi-value { color: var(--green); }
+  .kpi-card.amber .kpi-value { color: var(--amber); }
+  .kpi-card.pink .kpi-value { color: var(--pink); }
+
+  .kpi-sub {
+    font-size: 0.72rem;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    margin-top: 6px;
+  }
+
+  /* ── CHART GRID ── */
+  .chart-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  .chart-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+  }
+
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .chart-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; right: 0;
+    width: 100px; height: 100px;
+    background: radial-gradient(circle, var(--blue-glow) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .chart-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 18px;
+  }
+
+  .chart-title {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.3px;
+  }
+
+  .chart-subtitle {
+    font-size: 0.68rem;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    margin-top: 3px;
+  }
+
+  .chart-badge {
+    font-size: 0.65rem;
+    font-family: 'DM Mono', monospace;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 8px;
+    color: var(--muted);
+  }
+
+  .chart-canvas-wrap {
+    position: relative;
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 1024px) {
+    .kpi-row { grid-template-columns: repeat(2, 1fr); }
+    .chart-grid { grid-template-columns: 1fr; }
+    .chart-grid-2 { grid-template-columns: 1fr 1fr; }
+  }
+
+  @media (max-width: 640px) {
+    .kpi-row { grid-template-columns: 1fr 1fr; }
+    .chart-grid-2 { grid-template-columns: 1fr; }
+    h1 { font-size: 1.2rem; }
+    .kpi-value { font-size: 1.3rem; }
+  }
+
+  /* ── NO DATA ── */
+  .no-data {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 200px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    gap: 8px;
+  }
+
+  .no-data-icon { font-size: 2rem; opacity: 0.4; }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- HEADER -->
+  <header>
+    <div class="brand">
+      <div class="brand-icon">📊</div>
+      <div>
+        <h1>Sales Intelligence</h1>
+        <div class="subtitle">JAN 2025 – MAY 2026 · 500 ORDERS · 4 REGIONS</div>
+      </div>
+    </div>
+    <div class="live-badge">
+      <span class="live-dot"></span>
+      LIVE DASHBOARD
+    </div>
+  </header>
+
+  <!-- FILTERS -->
+  <div class="filters">
+    <span class="filter-label">Filters</span>
+
+    <div class="filter-group">
+      <span class="filter-label">Region</span>
+      <select id="filterRegion">
+        <option value="All">All Regions</option>
+        <option value="East">East</option>
+        <option value="West">West</option>
+        <option value="North">North</option>
+        <option value="South">South</option>
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <span class="filter-label">Category</span>
+      <select id="filterCategory">
+        <option value="All">All Categories</option>
+        <option value="Electronics">Electronics</option>
+        <option value="Furniture">Furniture</option>
+        <option value="Stationery">Stationery</option>
+      </select>
+    </div>
+
+    <div class="range-group">
+      <span class="filter-label">From</span>
+      <input type="range" id="dateFrom" min="0" max="16" value="0">
+      <span class="range-value" id="dateFromLabel">Jan 2025</span>
+    </div>
+
+    <div class="range-group">
+      <span class="filter-label">To</span>
+      <input type="range" id="dateTo" min="0" max="16" value="16">
+      <span class="range-value" id="dateToLabel">May 2026</span>
+    </div>
+
+    <button class="reset-btn" onclick="resetFilters()">↺ Reset</button>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpi-row">
+    <div class="kpi-card blue">
+      <span class="kpi-icon">💰</span>
+      <div class="kpi-label">Total Revenue</div>
+      <div class="kpi-value" id="kpiRevenue">—</div>
+      <div class="kpi-sub" id="kpiRevenueOrders">— orders</div>
+    </div>
+    <div class="kpi-card green">
+      <span class="kpi-icon">📦</span>
+      <div class="kpi-label">Total Orders</div>
+      <div class="kpi-value" id="kpiOrders">—</div>
+      <div class="kpi-sub" id="kpiOrdersSub">across all regions</div>
+    </div>
+    <div class="kpi-card amber">
+      <span class="kpi-icon">🛒</span>
+      <div class="kpi-label">Units Sold</div>
+      <div class="kpi-value" id="kpiUnits">—</div>
+      <div class="kpi-sub" id="kpiUnitsSub">total items</div>
+    </div>
+    <div class="kpi-card pink">
+      <span class="kpi-icon">📈</span>
+      <div class="kpi-label">Avg Order Value</div>
+      <div class="kpi-value" id="kpiAov">—</div>
+      <div class="kpi-sub" id="kpiAovSub">per transaction</div>
+    </div>
+  </div>
+
+  <!-- ROW 1: line + donut -->
+  <div class="chart-grid">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Monthly Revenue Trend</div>
+          <div class="chart-subtitle">Revenue over time by category</div>
+        </div>
+        <span class="chart-badge">LINE</span>
+      </div>
+      <div class="chart-canvas-wrap">
+        <canvas id="chartTrend" height="90"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Category Split</div>
+          <div class="chart-subtitle">Revenue by category</div>
+        </div>
+        <span class="chart-badge">DONUT</span>
+      </div>
+      <div class="chart-canvas-wrap">
+        <canvas id="chartDonut" height="160"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROW 2: horizontal bar + vertical bar + scatter -->
+  <div class="chart-grid-2">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Revenue by Region</div>
+          <div class="chart-subtitle">Comparative performance</div>
+        </div>
+        <span class="chart-badge">BARS</span>
+      </div>
+      <div class="chart-canvas-wrap">
+        <canvas id="chartRegion" height="160"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Top Products</div>
+          <div class="chart-subtitle">Ranked by revenue</div>
+        </div>
+        <span class="chart-badge">RANK</span>
+      </div>
+      <div class="chart-canvas-wrap">
+        <canvas id="chartProducts" height="160"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Units vs Revenue</div>
+          <div class="chart-subtitle">Per product efficiency</div>
+        </div>
+        <span class="chart-badge">SCATTER</span>
+      </div>
+      <div class="chart-canvas-wrap">
+        <canvas id="chartScatter" height="160"></canvas>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+//  DATASET  (500 rows)
+// ══════════════════════════════════════════════
+const RAW = [
+  [1,"2025-09-23","East","Headphones","Electronics",5,1449.61,7248.05],
+  [2,"2025-07-18","East","Desk","Furniture",6,1151.19,6907.14],
+  [3,"2025-02-27","South","Phone","Electronics",13,1150.88,14961.44],
+  [4,"2026-04-03","West","Chair","Furniture",11,139.14,1530.54],
+  [5,"2025-11-21","North","Phone","Electronics",13,829.03,10777.39],
+  [6,"2026-01-29","North","Headphones","Electronics",9,1272.11,11448.99],
+  [7,"2026-03-22","East","Pen","Stationery",16,750.67,12010.72],
+  [8,"2025-01-01","North","Phone","Electronics",14,170.82,2391.48],
+  [9,"2025-08-21","East","Pen","Stationery",7,1290.51,9033.57],
+  [10,"2026-02-02","South","Pen","Stationery",12,654.71,7856.52],
+  [11,"2025-10-30","North","Notebook","Stationery",10,378.1,3781],
+  [12,"2025-03-01","East","Notebook","Stationery",2,1217.49,2434.98],
+  [13,"2025-04-07","East","Pen","Stationery",4,297.81,1191.24],
+  [14,"2026-01-23","North","Phone","Electronics",8,223.28,1786.24],
+  [15,"2025-07-22","South","Chair","Furniture",12,1298.77,15585.24],
+  [16,"2025-09-14","South","Notebook","Stationery",2,1435.99,2871.98],
+  [17,"2025-06-28","South","Chair","Furniture",15,1436.6,21549],
+  [18,"2026-02-18","East","Notebook","Stationery",9,1126.77,10140.93],
+  [19,"2025-03-05","East","Notebook","Stationery",8,606.6,4852.8],
+  [20,"2025-01-27","East","Pen","Stationery",9,222.91,2006.19],
+  [21,"2025-10-29","West","Headphones","Electronics",13,155.54,2022.02],
+  [22,"2025-01-11","North","Headphones","Electronics",19,1210.54,23000.26],
+  [23,"2025-02-18","South","Phone","Electronics",8,1034.4,8275.2],
+  [24,"2025-06-15","West","Phone","Electronics",19,1249.84,23746.96],
+  [25,"2025-05-23","East","Pen","Stationery",19,298.35,5668.65],
+  [26,"2025-11-12","East","Headphones","Electronics",13,780.88,10151.44],
+  [27,"2025-12-31","West","Pen","Stationery",19,722.18,13721.42],
+  [28,"2026-01-12","West","Phone","Electronics",20,47.32,946.4],
+  [29,"2025-11-21","South","Chair","Furniture",8,383.51,3068.08],
+  [30,"2025-05-25","West","Desk","Furniture",11,1059.52,11654.72],
+  [31,"2026-01-21","North","Desk","Furniture",20,878.26,17565.2],
+  [32,"2025-03-13","East","Notebook","Stationery",10,438.5,4385],
+  [33,"2025-04-29","South","Desk","Furniture",5,802.15,4010.75],
+  [34,"2026-02-11","South","Phone","Electronics",5,1344.93,6724.65],
+  [35,"2025-11-29","West","Laptop","Electronics",12,719.41,8632.92],
+  [36,"2026-03-06","North","Chair","Furniture",14,1471.36,20599.04],
+  [37,"2026-02-10","South","Chair","Furniture",8,1055.67,8445.36],
+  [38,"2025-05-03","South","Headphones","Electronics",5,237.73,1188.65],
+  [39,"2025-09-29","South","Chair","Furniture",18,1494.43,26899.74],
+  [40,"2025-05-06","South","Pen","Stationery",1,192.59,192.59],
+  [41,"2025-02-26","East","Laptop","Electronics",15,947.61,14214.15],
+  [42,"2025-08-16","East","Pen","Stationery",1,1108.9,1108.9],
+  [43,"2026-03-02","North","Chair","Furniture",6,1356.04,8136.24],
+  [44,"2025-10-16","South","Chair","Furniture",19,756.51,14373.69],
+  [45,"2026-03-03","East","Pen","Stationery",1,50.73,50.73],
+  [46,"2025-12-04","East","Desk","Furniture",2,637.75,1275.5],
+  [47,"2026-02-03","East","Laptop","Electronics",20,1216.07,24321.4],
+  [48,"2025-10-17","West","Headphones","Electronics",4,857.05,3428.2],
+  [49,"2025-11-12","West","Desk","Furniture",20,1034.62,20692.4],
+  [50,"2026-05-13","East","Headphones","Electronics",14,999.52,13993.28],
+  [51,"2025-12-13","West","Pen","Stationery",9,1324.42,11919.78],
+  [52,"2025-09-16","North","Phone","Electronics",13,1369.59,17804.67],
+  [53,"2026-02-02","East","Phone","Electronics",2,142.95,285.9],
+  [54,"2025-05-04","South","Phone","Electronics",7,1262.85,8839.95],
+  [55,"2025-09-23","North","Laptop","Electronics",10,1089.23,10892.3],
+  [56,"2025-08-21","West","Chair","Furniture",13,1379.2,17929.6],
+  [57,"2025-09-19","South","Pen","Stationery",19,362.5,6887.5],
+  [58,"2026-05-12","East","Chair","Furniture",19,334.02,6346.38],
+  [59,"2026-05-15","West","Desk","Furniture",11,1048.55,11534.05],
+  [60,"2025-04-21","South","Chair","Furniture",16,1395.9,22334.4],
+  [61,"2025-04-23","North","Desk","Furniture",17,540.07,9181.19],
+  [62,"2026-02-10","North","Phone","Electronics",11,239.5,2634.5],
+  [63,"2025-07-22","West","Headphones","Electronics",3,651.3,1953.9],
+  [64,"2025-09-22","East","Chair","Furniture",7,1095.65,7669.55],
+  [65,"2025-06-03","East","Notebook","Stationery",9,61.87,556.83],
+  [66,"2025-05-29","North","Headphones","Electronics",5,1127.39,5636.95],
+  [67,"2025-11-12","West","Laptop","Electronics",14,633.42,8867.88],
+  [68,"2026-02-05","North","Phone","Electronics",6,152.19,913.14],
+  [69,"2025-04-23","North","Desk","Furniture",8,851.2,6809.6],
+  [70,"2026-02-04","South","Headphones","Electronics",16,972.7,15563.2],
+  [71,"2025-01-10","South","Pen","Stationery",8,292.91,2343.28],
+  [72,"2025-06-29","West","Headphones","Electronics",12,925.47,11105.64],
+  [73,"2025-09-20","West","Chair","Furniture",17,524.21,8911.57],
+  [74,"2025-08-28","South","Pen","Stationery",3,379.6,1138.8],
+  [75,"2025-11-04","West","Pen","Stationery",9,25.92,233.28],
+  [76,"2025-04-30","South","Notebook","Stationery",19,845.82,16070.58],
+  [77,"2026-01-08","South","Desk","Furniture",15,1318.23,19773.45],
+  [78,"2025-06-24","North","Headphones","Electronics",10,1397.29,13972.9],
+  [79,"2026-05-13","West","Laptop","Electronics",11,1020.38,11224.18],
+  [80,"2025-06-29","East","Headphones","Electronics",5,300.01,1500.05],
+  [81,"2025-01-23","West","Pen","Stationery",19,915.32,17391.08],
+  [82,"2026-02-16","East","Headphones","Electronics",13,1300.43,16905.59],
+  [83,"2025-02-03","West","Laptop","Electronics",3,506.47,1519.41],
+  [84,"2026-03-13","South","Laptop","Electronics",12,1028.23,12338.76],
+  [85,"2026-04-23","North","Chair","Furniture",5,315.55,1577.75],
+  [86,"2026-03-06","West","Chair","Furniture",9,839.67,7557.03],
+  [87,"2025-04-27","North","Notebook","Stationery",6,958.09,5748.54],
+  [88,"2025-05-25","North","Pen","Stationery",12,1067.82,12813.84],
+  [89,"2026-03-25","East","Phone","Electronics",14,892.56,12495.84],
+  [90,"2025-09-11","East","Notebook","Stationery",3,653.21,1959.63],
+  [91,"2026-03-16","West","Chair","Furniture",14,1074.85,15047.9],
+  [92,"2026-04-22","South","Desk","Furniture",7,793.72,5556.04],
+  [93,"2025-02-07","North","Chair","Furniture",7,879.47,6156.29],
+  [94,"2025-04-05","South","Desk","Furniture",13,507.36,6595.68],
+  [95,"2025-03-16","East","Chair","Furniture",10,1437.88,14378.8],
+  [96,"2025-04-07","East","Chair","Furniture",1,1089.23,1089.23],
+  [97,"2025-12-05","East","Chair","Furniture",17,1090.45,18537.65],
+  [98,"2025-05-24","North","Phone","Electronics",17,843.61,14341.37],
+  [99,"2025-10-30","West","Headphones","Electronics",20,1028.45,20569],
+  [100,"2025-09-23","South","Phone","Electronics",19,952.35,18094.65],
+  [101,"2025-09-21","East","Laptop","Electronics",4,119.11,476.44],
+  [102,"2026-03-15","West","Chair","Furniture",17,750.75,12762.75],
+  [103,"2025-01-15","North","Headphones","Electronics",4,1074.98,4299.92],
+  [104,"2026-02-21","West","Headphones","Electronics",18,805.59,14500.62],
+  [105,"2025-10-23","East","Chair","Furniture",12,815.99,9791.88],
+  [106,"2026-02-23","East","Laptop","Electronics",10,641.59,6415.9],
+  [107,"2025-06-25","West","Pen","Stationery",17,1294.28,22002.76],
+  [108,"2026-01-29","West","Pen","Stationery",6,677.79,4066.74],
+  [109,"2025-05-20","South","Phone","Electronics",7,592.65,4148.55],
+  [110,"2025-08-21","North","Notebook","Stationery",18,1070.35,19266.3],
+  [111,"2026-01-21","West","Pen","Stationery",15,750.03,11250.45],
+  [112,"2025-05-28","South","Chair","Furniture",6,726.51,4359.06],
+  [113,"2025-12-26","South","Headphones","Electronics",6,630.88,3785.28],
+  [114,"2025-01-04","East","Phone","Electronics",4,1224.72,4898.88],
+  [115,"2025-01-08","North","Desk","Furniture",12,273.5,3282],
+  [116,"2025-05-26","West","Headphones","Electronics",4,537.62,2150.48],
+  [117,"2025-07-15","West","Laptop","Electronics",7,1028.74,7201.18],
+  [118,"2025-05-27","North","Chair","Furniture",2,858.44,1716.88],
+  [119,"2025-11-27","North","Laptop","Electronics",1,789.78,789.78],
+  [120,"2025-08-31","South","Desk","Furniture",19,47.32,899.08],
+  [121,"2025-04-20","South","Chair","Furniture",7,709.41,4965.87],
+  [122,"2025-09-28","West","Headphones","Electronics",18,108.34,1950.12],
+  [123,"2025-05-17","North","Pen","Stationery",16,1142.94,18287.04],
+  [124,"2025-01-12","East","Phone","Electronics",17,410.65,6981.05],
+  [125,"2025-01-19","North","Chair","Furniture",2,1028.57,2057.14],
+  [126,"2025-04-02","North","Chair","Furniture",5,1097.72,5488.6],
+  [127,"2025-12-22","North","Notebook","Stationery",14,1381.35,19338.9],
+  [128,"2026-02-07","East","Laptop","Electronics",8,330.76,2646.08],
+  [129,"2025-01-16","North","Chair","Furniture",9,670.46,6034.14],
+  [130,"2025-06-06","East","Headphones","Electronics",20,118.47,2369.4],
+  [131,"2026-05-05","West","Laptop","Electronics",9,1087.06,9783.54],
+  [132,"2026-03-25","East","Laptop","Electronics",15,1418.37,21275.55],
+  [133,"2025-03-22","South","Phone","Electronics",12,665.61,7987.32],
+  [134,"2025-02-25","West","Headphones","Electronics",4,278.9,1115.6],
+  [135,"2026-03-01","West","Headphones","Electronics",5,1322.06,6610.3],
+  [136,"2025-07-17","South","Phone","Electronics",16,361.44,5783.04],
+  [137,"2025-08-30","North","Phone","Electronics",11,1029.3,11322.3],
+  [138,"2026-05-09","West","Headphones","Electronics",16,1385.2,22163.2],
+  [139,"2025-09-06","South","Desk","Furniture",17,717.82,12202.94],
+  [140,"2025-07-09","West","Headphones","Electronics",18,1371.12,24680.16],
+  [141,"2025-11-23","East","Chair","Furniture",14,482.2,6750.8],
+  [142,"2025-04-07","North","Headphones","Electronics",6,1120.49,6722.94],
+  [143,"2025-04-04","North","Notebook","Stationery",15,1046.87,15703.05],
+  [144,"2025-05-28","East","Chair","Furniture",15,304.33,4564.95],
+  [145,"2025-06-05","North","Headphones","Electronics",17,488.27,8300.59],
+  [146,"2025-01-22","North","Laptop","Electronics",18,1496.7,26940.6],
+  [147,"2025-04-21","North","Chair","Furniture",14,669.77,9376.78],
+  [148,"2025-02-16","East","Notebook","Stationery",1,217.18,217.18],
+  [149,"2025-09-20","West","Chair","Furniture",5,243.76,1218.8],
+  [150,"2026-02-06","West","Desk","Furniture",5,789.89,3949.45],
+  [151,"2025-07-19","South","Laptop","Electronics",3,1006.11,3018.33],
+  [152,"2025-11-28","East","Desk","Furniture",1,937.24,937.24],
+  [153,"2025-06-30","North","Chair","Furniture",9,747.29,6725.61],
+  [154,"2025-11-07","North","Phone","Electronics",6,1051.91,6311.46],
+  [155,"2025-09-19","East","Laptop","Electronics",10,506.7,5067],
+  [156,"2025-08-01","South","Headphones","Electronics",6,1209.13,7254.78],
+  [157,"2025-04-08","North","Notebook","Stationery",9,1062.29,9560.61],
+  [158,"2025-01-28","West","Notebook","Stationery",8,157.54,1260.32],
+  [159,"2026-01-10","East","Laptop","Electronics",1,818.86,818.86],
+  [160,"2025-11-30","West","Chair","Furniture",9,785.67,7071.03],
+  [161,"2025-10-08","West","Chair","Furniture",9,128.37,1155.33],
+  [162,"2025-08-14","South","Notebook","Stationery",9,1441.5,12973.5],
+  [163,"2025-02-06","East","Pen","Stationery",5,1445.27,7226.35],
+  [164,"2025-10-10","East","Notebook","Stationery",8,123.69,989.52],
+  [165,"2026-01-19","North","Pen","Stationery",14,406.9,5696.6],
+  [166,"2025-05-16","West","Desk","Furniture",15,1341.61,20124.15],
+  [167,"2025-12-26","North","Headphones","Electronics",14,472.37,6613.18],
+  [168,"2025-06-03","East","Laptop","Electronics",20,712.65,14253],
+  [169,"2025-02-22","West","Notebook","Stationery",20,877.37,17547.4],
+  [170,"2025-10-14","South","Laptop","Electronics",20,208.46,4169.2],
+  [171,"2025-04-08","South","Notebook","Stationery",1,1381.13,1381.13],
+  [172,"2025-11-07","West","Headphones","Electronics",2,928.14,1856.28],
+  [173,"2025-06-01","North","Chair","Furniture",11,1096.84,12065.24],
+  [174,"2025-05-10","North","Headphones","Electronics",19,1241.99,23597.81],
+  [175,"2026-05-14","North","Phone","Electronics",10,177.31,1773.1],
+  [176,"2025-12-22","South","Chair","Furniture",2,1235.25,2470.5],
+  [177,"2025-06-16","South","Chair","Furniture",6,1376.38,8258.28],
+  [178,"2025-11-30","South","Pen","Stationery",6,627.24,3763.44],
+  [179,"2025-11-23","South","Laptop","Electronics",8,887.37,7098.96],
+  [180,"2025-11-13","North","Headphones","Electronics",13,111.72,1452.36],
+  [181,"2025-07-08","East","Chair","Furniture",5,1176.74,5883.7],
+  [182,"2025-01-07","North","Pen","Stationery",20,790.05,15801],
+  [183,"2025-01-21","North","Headphones","Electronics",15,1317.37,19760.55],
+  [184,"2025-01-19","West","Desk","Furniture",14,930.35,13024.9],
+  [185,"2025-02-28","West","Pen","Stationery",13,544.78,7082.14],
+  [186,"2025-08-26","South","Desk","Furniture",1,64.62,64.62],
+  [187,"2025-08-11","North","Headphones","Electronics",15,647.25,9708.75],
+  [188,"2025-05-20","West","Pen","Stationery",1,35.49,35.49],
+  [189,"2025-05-25","East","Phone","Electronics",18,1439.34,25908.12],
+  [190,"2025-08-18","South","Chair","Furniture",7,1111.84,7782.88],
+  [191,"2026-01-21","East","Notebook","Stationery",3,1336.33,4008.99],
+  [192,"2026-01-10","South","Phone","Electronics",7,597.11,4179.77],
+  [193,"2025-08-21","North","Notebook","Stationery",1,90.83,90.83],
+  [194,"2026-05-08","West","Headphones","Electronics",8,1101.86,8814.88],
+  [195,"2025-01-16","West","Headphones","Electronics",17,30.23,513.91],
+  [196,"2026-05-08","South","Headphones","Electronics",5,661.31,3306.55],
+  [197,"2025-01-09","East","Headphones","Electronics",13,751.64,9771.32],
+  [198,"2026-04-03","East","Phone","Electronics",12,234.86,2818.32],
+  [199,"2025-05-01","East","Chair","Furniture",20,426.09,8521.8],
+  [200,"2025-04-27","East","Phone","Electronics",13,1362.09,17707.17],
+  [201,"2026-04-19","West","Phone","Electronics",3,875.89,2627.67],
+  [202,"2025-05-20","North","Headphones","Electronics",18,1499.32,26987.76],
+  [203,"2025-04-23","West","Laptop","Electronics",2,29.18,58.36],
+  [204,"2026-01-04","North","Notebook","Stationery",16,614.79,9836.64],
+  [205,"2025-06-15","North","Laptop","Electronics",17,701.63,11927.71],
+  [206,"2026-03-23","East","Chair","Furniture",18,763.6,13744.8],
+  [207,"2025-01-08","North","Notebook","Stationery",17,23.18,394.06],
+  [208,"2025-10-12","West","Notebook","Stationery",8,387.54,3100.32],
+  [209,"2025-09-06","North","Headphones","Electronics",8,332.62,2660.96],
+  [210,"2025-07-19","North","Headphones","Electronics",17,1119.78,19036.26],
+  [211,"2025-01-13","South","Notebook","Stationery",13,444.67,5780.71],
+  [212,"2025-06-05","North","Headphones","Electronics",10,129.36,1293.6],
+  [213,"2026-03-18","West","Laptop","Electronics",17,1370.02,23290.34],
+  [214,"2025-10-03","East","Chair","Furniture",3,956.37,2869.11],
+  [215,"2025-08-02","South","Notebook","Stationery",7,663.81,4646.67],
+  [216,"2025-10-04","East","Headphones","Electronics",10,1192.86,11928.6],
+  [217,"2025-10-13","North","Laptop","Electronics",3,57.78,173.34],
+  [218,"2025-11-14","East","Pen","Stationery",1,1137.48,1137.48],
+  [219,"2025-07-12","North","Desk","Furniture",16,824.87,13197.92],
+  [220,"2025-01-14","East","Pen","Stationery",12,1241.77,14901.24],
+  [221,"2026-01-14","West","Headphones","Electronics",3,1341.39,4024.17],
+  [222,"2025-06-15","South","Phone","Electronics",1,740.96,740.96],
+  [223,"2025-11-25","North","Chair","Furniture",2,656.92,1313.84],
+  [224,"2025-06-19","South","Desk","Furniture",10,27.39,273.9],
+  [225,"2025-03-03","East","Phone","Electronics",13,1340.89,17431.57],
+  [226,"2025-01-07","West","Desk","Furniture",17,1172.21,19927.57],
+  [227,"2025-03-14","South","Phone","Electronics",3,1198.31,3594.93],
+  [228,"2026-02-18","East","Desk","Furniture",17,476.36,8098.12],
+  [229,"2025-12-24","South","Laptop","Electronics",20,43.09,861.8],
+  [230,"2025-06-11","West","Notebook","Stationery",20,282.42,5648.4],
+  [231,"2026-03-04","South","Laptop","Electronics",18,1327.67,23898.06],
+  [232,"2025-09-07","West","Headphones","Electronics",17,134.41,2284.97],
+  [233,"2026-01-05","South","Pen","Stationery",16,1017.08,16273.28],
+  [234,"2025-01-01","South","Phone","Electronics",17,1379.58,23452.86],
+  [235,"2026-03-10","West","Headphones","Electronics",6,1483.65,8901.9],
+  [236,"2025-04-20","North","Headphones","Electronics",13,104.69,1360.97],
+  [237,"2025-03-02","West","Desk","Furniture",10,862.88,8628.8],
+  [238,"2026-04-19","East","Desk","Furniture",10,216.42,2164.2],
+  [239,"2025-03-17","South","Phone","Electronics",16,122.26,1956.16],
+  [240,"2025-08-03","North","Pen","Stationery",13,1377.22,17903.86],
+  [241,"2026-03-22","West","Headphones","Electronics",7,456.31,3194.17],
+  [242,"2025-12-03","East","Pen","Stationery",2,1333.66,2667.32],
+  [243,"2025-03-26","West","Notebook","Stationery",17,1070.65,18201.05],
+  [244,"2026-03-25","North","Pen","Stationery",2,945.55,1891.1],
+  [245,"2025-07-02","West","Phone","Electronics",9,124.47,1120.23],
+  [246,"2026-01-23","East","Pen","Stationery",11,968.39,10652.29],
+  [247,"2025-03-19","West","Notebook","Stationery",11,314.53,3459.83],
+  [248,"2025-10-19","East","Laptop","Electronics",18,1130.07,20341.26],
+  [249,"2025-03-13","West","Notebook","Stationery",11,550.36,6053.96],
+  [250,"2026-01-10","West","Laptop","Electronics",12,574.14,6889.68],
+  [251,"2026-03-22","North","Pen","Stationery",6,858.47,5150.82],
+  [252,"2025-10-12","West","Notebook","Stationery",4,256.58,1026.32],
+  [253,"2025-03-24","North","Chair","Furniture",11,783.95,8623.45],
+  [254,"2025-04-24","South","Notebook","Stationery",13,1029.46,13382.98],
+  [255,"2025-06-29","North","Headphones","Electronics",10,381.8,3818],
+  [256,"2025-06-10","East","Phone","Electronics",1,525.49,525.49],
+  [257,"2025-02-06","North","Chair","Furniture",17,691.5,11755.5],
+  [258,"2025-11-25","North","Phone","Electronics",1,211.84,211.84],
+  [259,"2026-01-13","West","Headphones","Electronics",8,18.52,148.16],
+  [260,"2026-03-25","East","Headphones","Electronics",5,428.73,2143.65],
+  [261,"2025-01-20","South","Pen","Stationery",20,469.25,9385],
+  [262,"2026-01-03","West","Desk","Furniture",7,232.27,1625.89],
+  [263,"2025-10-20","South","Phone","Electronics",17,55.27,939.59],
+  [264,"2025-07-30","West","Notebook","Stationery",12,283.45,3401.4],
+  [265,"2025-02-10","West","Chair","Furniture",10,1337.55,13375.5],
+  [266,"2026-01-04","East","Chair","Furniture",18,441.66,7949.88],
+  [267,"2025-03-03","East","Notebook","Stationery",11,446.42,4910.62],
+  [268,"2025-11-09","West","Pen","Stationery",19,362.98,6896.62],
+  [269,"2025-06-22","West","Pen","Stationery",8,843.54,6748.32],
+  [270,"2025-01-04","East","Laptop","Electronics",11,614.6,6760.6],
+  [271,"2025-10-22","West","Phone","Electronics",5,220.89,1104.45],
+  [272,"2026-02-07","East","Pen","Stationery",6,269.49,1616.94],
+  [273,"2025-07-09","South","Desk","Furniture",9,288.45,2596.05],
+  [274,"2026-01-28","West","Chair","Furniture",10,976.19,9761.9],
+  [275,"2025-06-06","North","Notebook","Stationery",19,53.67,1019.73],
+  [276,"2026-02-17","South","Notebook","Stationery",15,1496.24,22443.6],
+  [277,"2025-12-11","West","Pen","Stationery",11,814.89,8963.79],
+  [278,"2025-04-10","West","Phone","Electronics",7,735.94,5151.58],
+  [279,"2025-08-08","West","Headphones","Electronics",8,1389.72,11117.76],
+  [280,"2025-09-11","South","Headphones","Electronics",11,291.02,3201.22],
+  [281,"2025-08-17","South","Laptop","Electronics",20,521.77,10435.4],
+  [282,"2026-04-19","North","Desk","Furniture",19,305.58,5806.02],
+  [283,"2026-03-07","West","Headphones","Electronics",20,906.14,18122.8],
+  [284,"2025-05-20","South","Phone","Electronics",18,1351.58,24328.44],
+  [285,"2026-02-20","South","Chair","Furniture",18,1163.79,20948.22],
+  [286,"2025-01-21","North","Desk","Furniture",17,487.98,8295.66],
+  [287,"2025-12-14","East","Chair","Furniture",3,378.35,1135.05],
+  [288,"2026-03-23","North","Chair","Furniture",15,1402.14,21032.1],
+  [289,"2025-08-08","South","Chair","Furniture",14,686.36,9609.04],
+  [290,"2025-07-12","East","Pen","Stationery",6,1290.5,7743],
+  [291,"2025-01-21","East","Phone","Electronics",17,1023.3,17396.1],
+  [292,"2025-05-29","West","Desk","Furniture",18,962.41,17323.38],
+  [293,"2025-07-05","East","Pen","Stationery",1,720.06,720.06],
+  [294,"2025-09-05","East","Laptop","Electronics",7,614.17,4299.19],
+  [295,"2025-12-18","East","Phone","Electronics",8,693.49,5547.92],
+  [296,"2026-03-08","East","Desk","Furniture",18,1197.43,21553.74],
+  [297,"2025-06-06","West","Desk","Furniture",19,974.51,18515.69],
+  [298,"2025-01-13","North","Laptop","Electronics",5,131.58,657.9],
+  [299,"2025-03-28","East","Phone","Electronics",13,200.29,2603.77],
+  [300,"2025-03-13","North","Phone","Electronics",20,684.37,13687.4],
+  [301,"2025-06-15","North","Laptop","Electronics",13,1007.04,13091.52],
+  [302,"2026-04-18","East","Notebook","Stationery",15,43.78,656.7],
+  [303,"2025-04-24","East","Laptop","Electronics",12,488.4,5860.8],
+  [304,"2025-05-18","North","Pen","Stationery",15,885.17,13277.55],
+  [305,"2025-12-05","North","Notebook","Stationery",5,691.55,3457.75],
+  [306,"2025-09-05","South","Notebook","Stationery",2,327.94,655.88],
+  [307,"2025-02-10","East","Phone","Electronics",2,610.77,1221.54],
+  [308,"2025-11-19","South","Pen","Stationery",9,769.78,6928.02],
+  [309,"2025-01-03","West","Headphones","Electronics",17,902.73,15346.41],
+  [310,"2025-12-14","East","Phone","Electronics",14,1493.74,20912.36],
+  [311,"2025-12-05","North","Desk","Furniture",6,1066.31,6397.86],
+  [312,"2025-10-16","East","Headphones","Electronics",12,889.54,10674.48],
+  [313,"2025-03-07","West","Desk","Furniture",18,1226.65,22079.7],
+  [314,"2025-04-06","South","Phone","Electronics",6,890.22,5341.32],
+  [315,"2025-08-13","East","Notebook","Stationery",2,412.82,825.64],
+  [316,"2025-05-11","North","Pen","Stationery",12,170.27,2043.24],
+  [317,"2025-07-10","North","Laptop","Electronics",8,823.03,6584.24],
+  [318,"2025-09-23","West","Pen","Stationery",15,1354.44,20316.6],
+  [319,"2026-05-06","South","Desk","Furniture",5,1272.28,6361.4],
+  [320,"2026-01-24","South","Laptop","Electronics",3,123.3,369.9],
+  [321,"2025-01-27","East","Headphones","Electronics",17,142.58,2423.86],
+  [322,"2025-07-26","East","Pen","Stationery",20,659.59,13191.8],
+  [323,"2025-09-02","East","Chair","Furniture",2,372.99,745.98],
+  [324,"2025-11-09","North","Headphones","Electronics",2,1338.89,2677.78],
+  [325,"2026-03-03","North","Notebook","Stationery",7,1290.55,9033.85],
+  [326,"2025-10-10","West","Phone","Electronics",13,521.77,6783.01],
+  [327,"2025-05-01","West","Headphones","Electronics",15,1196.45,17946.75],
+  [328,"2025-08-27","South","Headphones","Electronics",14,1209.31,16930.34],
+  [329,"2025-01-10","South","Pen","Stationery",1,249.68,249.68],
+  [330,"2026-05-06","South","Pen","Stationery",17,1057.68,17980.56],
+  [331,"2025-09-20","West","Phone","Electronics",9,1429.02,12861.18],
+  [332,"2025-06-01","East","Laptop","Electronics",11,193.6,2129.6],
+  [333,"2025-09-09","South","Pen","Stationery",7,26.24,183.68],
+  [334,"2025-10-04","South","Laptop","Electronics",7,1250.83,8755.81],
+  [335,"2026-03-29","West","Notebook","Stationery",18,274.22,4935.96],
+  [336,"2025-01-22","West","Headphones","Electronics",3,454.03,1362.09],
+  [337,"2026-02-20","South","Desk","Furniture",17,873.66,14852.22],
+  [338,"2026-05-14","West","Chair","Furniture",13,548.01,7124.13],
+  [339,"2025-02-21","South","Pen","Stationery",12,1426.27,17115.24],
+  [340,"2025-03-13","West","Headphones","Electronics",20,794.2,15884],
+  [341,"2026-05-12","North","Notebook","Stationery",8,1333.63,10669.04],
+  [342,"2026-01-19","South","Laptop","Electronics",8,1363.38,10907.04],
+  [343,"2025-02-06","North","Laptop","Electronics",11,74.98,824.78],
+  [344,"2025-02-21","South","Phone","Electronics",15,108.41,1626.15],
+  [345,"2025-07-12","North","Phone","Electronics",7,633.7,4435.9],
+  [346,"2025-05-20","West","Headphones","Electronics",11,1452.24,15974.64],
+  [347,"2025-07-25","South","Phone","Electronics",2,165.47,330.94],
+  [348,"2025-12-15","East","Phone","Electronics",13,1191.89,15494.57],
+  [349,"2025-04-11","West","Headphones","Electronics",19,1152.13,21890.47],
+  [350,"2025-04-28","East","Pen","Stationery",16,1018.11,16289.76],
+  [351,"2026-01-09","East","Chair","Furniture",12,671.15,8053.8],
+  [352,"2026-04-20","East","Headphones","Electronics",14,291.92,4086.88],
+  [353,"2025-05-28","East","Headphones","Electronics",16,24.3,388.8],
+  [354,"2025-05-08","East","Pen","Stationery",18,800.89,14416.02],
+  [355,"2025-08-26","West","Notebook","Stationery",11,252.71,2779.81],
+  [356,"2026-01-26","South","Headphones","Electronics",18,165.36,2976.48],
+  [357,"2025-08-24","West","Notebook","Stationery",10,458.02,4580.2],
+  [358,"2025-02-14","South","Notebook","Stationery",1,899.37,899.37],
+  [359,"2026-02-16","West","Phone","Electronics",2,702.78,1405.56],
+  [360,"2026-01-27","South","Phone","Electronics",5,808.52,4042.6],
+  [361,"2025-02-02","North","Pen","Stationery",12,447.87,5374.44],
+  [362,"2026-04-16","East","Pen","Stationery",11,1137.83,12516.13],
+  [363,"2025-03-05","North","Laptop","Electronics",8,1053.3,8426.4],
+  [364,"2025-05-16","East","Phone","Electronics",12,340.43,4085.16],
+  [365,"2026-05-06","South","Phone","Electronics",4,846.19,3384.76],
+  [366,"2025-04-12","West","Desk","Furniture",13,111.66,1451.58],
+  [367,"2026-01-23","South","Phone","Electronics",18,1074.9,19348.2],
+  [368,"2025-07-21","North","Notebook","Stationery",17,1048.06,17817.02],
+  [369,"2025-11-14","East","Desk","Furniture",1,556.38,556.38],
+  [370,"2026-03-13","West","Laptop","Electronics",1,1206.22,1206.22],
+  [371,"2025-03-27","North","Notebook","Stationery",2,824.98,1649.96],
+  [372,"2026-01-02","West","Chair","Furniture",11,1254.47,13799.17],
+  [373,"2026-04-14","South","Desk","Furniture",11,631.4,6945.4],
+  [374,"2025-11-02","South","Laptop","Electronics",18,1447.67,26058.06],
+  [375,"2026-04-25","East","Desk","Furniture",20,1476.46,29529.2],
+  [376,"2025-06-28","South","Desk","Furniture",8,907.65,7261.2],
+  [377,"2025-09-12","West","Desk","Furniture",13,1467.16,19073.08],
+  [378,"2026-04-21","North","Headphones","Electronics",4,750.94,3003.76],
+  [379,"2025-02-14","North","Chair","Furniture",5,1185.83,5929.15],
+  [380,"2025-02-14","North","Chair","Furniture",5,524.3,2621.5],
+  [381,"2026-03-30","West","Headphones","Electronics",8,399.21,3193.68],
+  [382,"2025-10-25","West","Notebook","Stationery",1,1062.28,1062.28],
+  [383,"2025-02-08","South","Laptop","Electronics",17,547.82,9312.94],
+  [384,"2025-06-24","West","Notebook","Stationery",3,1120.91,3362.73],
+  [385,"2025-11-01","South","Laptop","Electronics",11,158.39,1742.29],
+  [386,"2025-06-07","South","Phone","Electronics",19,1235.13,23467.47],
+  [387,"2026-03-27","East","Headphones","Electronics",15,371.27,5569.05],
+  [388,"2025-11-08","North","Pen","Stationery",16,902.98,14447.68],
+  [389,"2025-05-30","West","Chair","Furniture",6,1417.89,8507.34],
+  [390,"2025-01-24","South","Laptop","Electronics",10,891.65,8916.5],
+  [391,"2025-07-23","East","Laptop","Electronics",15,465.45,6981.75],
+  [392,"2026-04-02","South","Notebook","Stationery",13,956.65,12436.45],
+  [393,"2026-02-17","North","Pen","Stationery",10,1058.32,10583.2],
+  [394,"2025-06-30","East","Notebook","Stationery",8,689.3,5514.4],
+  [395,"2025-09-01","South","Phone","Electronics",20,1183.9,23678],
+  [396,"2025-12-21","South","Notebook","Stationery",8,610.1,4880.8],
+  [397,"2026-05-06","North","Phone","Electronics",5,1162.45,5812.25],
+  [398,"2025-09-23","West","Desk","Furniture",10,750.38,7503.8],
+  [399,"2026-02-26","South","Phone","Electronics",20,1324.64,26492.8],
+  [400,"2026-01-21","South","Headphones","Electronics",4,565.05,2260.2],
+  [401,"2026-03-27","North","Laptop","Electronics",8,264.56,2116.48],
+  [402,"2025-05-27","East","Notebook","Stationery",1,1423.66,1423.66],
+  [403,"2026-05-12","East","Notebook","Stationery",16,427.43,6838.88],
+  [404,"2025-05-04","North","Laptop","Electronics",3,817.33,2451.99],
+  [405,"2025-09-22","North","Phone","Electronics",3,262.59,787.77],
+  [406,"2026-04-11","West","Headphones","Electronics",16,1236.71,19787.36],
+  [407,"2025-07-24","South","Notebook","Stationery",14,251.87,3526.18],
+  [408,"2026-05-04","East","Pen","Stationery",2,503.54,1007.08],
+  [409,"2026-01-18","South","Laptop","Electronics",20,1093.98,21879.6],
+  [410,"2025-12-30","South","Laptop","Electronics",15,700.66,10509.9],
+  [411,"2026-03-27","South","Notebook","Stationery",18,1309.46,23570.28],
+  [412,"2025-03-15","South","Pen","Stationery",6,850.35,5102.1],
+  [413,"2025-10-21","West","Headphones","Electronics",16,618.25,9892],
+  [414,"2025-02-15","East","Chair","Furniture",14,193.25,2705.5],
+  [415,"2026-05-05","West","Notebook","Stationery",2,781.64,1563.28],
+  [416,"2026-04-22","South","Chair","Furniture",8,412.55,3300.4],
+  [417,"2025-05-19","South","Laptop","Electronics",18,222.95,4013.1],
+  [418,"2025-04-27","North","Pen","Stationery",19,881.5,16748.5],
+  [419,"2025-11-30","East","Phone","Electronics",2,1297.38,2594.76],
+  [420,"2026-03-29","West","Headphones","Electronics",6,361.62,2169.72],
+  [421,"2026-01-23","East","Chair","Furniture",19,1256.57,23874.83],
+  [422,"2026-01-23","North","Chair","Furniture",16,1123.66,17978.56],
+  [423,"2025-07-23","South","Headphones","Electronics",8,959.71,7677.68],
+  [424,"2025-08-21","East","Laptop","Electronics",5,486.2,2431],
+  [425,"2025-11-23","West","Notebook","Stationery",15,1486.3,22294.5],
+  [426,"2025-06-30","South","Desk","Furniture",6,1416.87,8501.22],
+  [427,"2025-03-06","North","Chair","Furniture",16,431.39,6902.24],
+  [428,"2025-01-08","North","Chair","Furniture",5,548.6,2743],
+  [429,"2025-12-15","South","Chair","Furniture",2,1210.34,2420.68],
+  [430,"2025-09-05","South","Laptop","Electronics",5,1425.58,7127.9],
+  [431,"2025-08-26","East","Notebook","Stationery",18,317.22,5709.96],
+  [432,"2025-02-26","East","Notebook","Stationery",5,109.47,547.35],
+  [433,"2026-04-17","West","Headphones","Electronics",20,753.04,15060.8],
+  [434,"2026-05-08","North","Chair","Furniture",19,741.91,14096.29],
+  [435,"2026-03-15","North","Desk","Furniture",5,599.47,2997.35],
+  [436,"2025-03-27","West","Pen","Stationery",4,145.11,580.44],
+  [437,"2026-02-22","West","Pen","Stationery",10,630.59,6305.9],
+  [438,"2026-04-05","North","Chair","Furniture",14,993.78,13912.92],
+  [439,"2026-02-16","North","Laptop","Electronics",10,1420.31,14203.1],
+  [440,"2026-04-06","South","Headphones","Electronics",6,441.58,2649.48],
+  [441,"2025-07-05","East","Desk","Furniture",10,67.69,676.9],
+  [442,"2025-12-09","East","Headphones","Electronics",14,1285,17990],
+  [443,"2026-03-18","East","Phone","Electronics",9,587.68,5289.12],
+  [444,"2025-09-08","South","Desk","Furniture",6,246.89,1481.34],
+  [445,"2026-01-06","South","Headphones","Electronics",6,341.34,2048.04],
+  [446,"2025-08-16","South","Headphones","Electronics",2,378.66,757.32],
+  [447,"2026-05-11","North","Headphones","Electronics",18,377.2,6789.6],
+  [448,"2026-02-20","North","Chair","Furniture",5,311.12,1555.6],
+  [449,"2025-06-19","East","Desk","Furniture",5,466.02,2330.1],
+  [450,"2025-03-01","East","Laptop","Electronics",11,1277.42,14051.62],
+  [451,"2025-05-13","East","Phone","Electronics",12,515.01,6180.12],
+  [452,"2025-11-10","North","Pen","Stationery",16,1379.2,22067.2],
+  [453,"2025-10-26","East","Headphones","Electronics",18,1099.13,19784.34],
+  [454,"2026-01-08","North","Desk","Furniture",16,1324.76,21196.16],
+  [455,"2025-08-08","South","Desk","Furniture",19,757.54,14393.26],
+  [456,"2026-04-06","South","Notebook","Stationery",5,617.08,3085.4],
+  [457,"2025-09-06","South","Phone","Electronics",17,1001.01,17017.17],
+  [458,"2025-02-11","North","Phone","Electronics",10,1415.47,14154.7],
+  [459,"2025-11-29","West","Headphones","Electronics",20,439.19,8783.8],
+  [460,"2026-01-24","West","Phone","Electronics",2,1014.69,2029.38],
+  [461,"2025-11-13","South","Chair","Furniture",1,642.87,642.87],
+  [462,"2025-08-04","South","Notebook","Stationery",1,434.88,434.88],
+  [463,"2025-03-12","North","Phone","Electronics",20,1386.49,27729.8],
+  [464,"2025-04-12","North","Pen","Stationery",3,732.01,2196.03],
+  [465,"2025-06-16","East","Pen","Stationery",3,420.48,1261.44],
+  [466,"2026-01-05","West","Notebook","Stationery",3,623.27,1869.81],
+  [467,"2025-09-29","North","Notebook","Stationery",6,1210.73,7264.38],
+  [468,"2026-02-05","East","Headphones","Electronics",14,1415.79,19821.06],
+  [469,"2026-03-18","West","Laptop","Electronics",18,110.94,1996.92],
+  [470,"2025-05-12","West","Notebook","Stationery",13,1288.06,16744.78],
+  [471,"2026-04-06","West","Headphones","Electronics",10,755.81,7558.1],
+  [472,"2026-05-01","West","Desk","Furniture",3,742.9,2228.7],
+  [473,"2025-10-20","North","Phone","Electronics",17,297.66,5060.22],
+  [474,"2025-08-06","South","Chair","Furniture",7,600.42,4202.94],
+  [475,"2025-09-09","South","Desk","Furniture",13,879.87,11438.31],
+  [476,"2025-10-26","East","Laptop","Electronics",12,945.94,11351.28],
+  [477,"2025-08-30","East","Headphones","Electronics",3,131.04,393.12],
+  [478,"2025-02-20","North","Headphones","Electronics",18,123.42,2221.56],
+  [479,"2026-04-24","West","Desk","Furniture",17,1087.49,18487.33],
+  [480,"2025-01-03","North","Pen","Stationery",2,118.68,237.36],
+  [481,"2025-08-13","East","Desk","Furniture",5,1169.85,5849.25],
+  [482,"2025-10-23","East","Notebook","Stationery",3,790.2,2370.6],
+  [483,"2026-01-17","East","Phone","Electronics",14,148.29,2076.06],
+  [484,"2026-03-10","West","Headphones","Electronics",3,1466.88,4400.64],
+  [485,"2026-03-21","East","Chair","Furniture",8,447.85,3582.8],
+  [486,"2025-09-09","South","Headphones","Electronics",2,587.04,1174.08],
+  [487,"2025-02-10","West","Chair","Furniture",6,368.61,2211.66],
+  [488,"2025-01-30","South","Laptop","Electronics",12,987.3,11847.6],
+  [489,"2025-09-06","South","Laptop","Electronics",1,1145.13,1145.13],
+  [490,"2026-01-15","North","Chair","Furniture",1,466.38,466.38],
+  [491,"2025-07-12","West","Headphones","Electronics",17,1102.94,18749.98],
+  [492,"2025-09-08","North","Desk","Furniture",10,368.59,3685.9],
+  [493,"2026-02-08","North","Desk","Furniture",17,23.78,404.26],
+  [494,"2025-04-30","North","Pen","Stationery",4,956.08,3824.32],
+  [495,"2025-11-23","North","Notebook","Stationery",6,505.32,3031.92],
+  [496,"2026-01-01","North","Laptop","Electronics",11,625.59,6881.49],
+  [497,"2025-08-29","South","Phone","Electronics",6,792.71,4756.26],
+  [498,"2025-12-28","East","Notebook","Stationery",16,40.01,640.16],
+  [499,"2026-03-02","North","Phone","Electronics",6,993.48,5960.88],
+  [500,"2025-10-16","South","Notebook","Stationery",10,450.59,4505.9]
+];
+
+// parse into objects
+const DATA = RAW.map(r => ({
+  id: r[0], date: new Date(r[1]), region: r[2],
+  product: r[3], category: r[4],
+  units: r[5], price: r[6], revenue: r[7]
+}));
+
+// month labels Jan 2025 → May 2026 (17 months, index 0–16)
+const MONTHS = [];
+for (let i = 0; i < 17; i++) {
+  const d = new Date(2025, i, 1);
+  MONTHS.push(d.toLocaleString('en', { month: 'short', year: '2-digit' }));
+}
+
+// colour palette
+const C = {
+  blue:  '#3b82f6', blueA: 'rgba(59,130,246,0.15)',
+  green: '#10b981', greenA:'rgba(16,185,129,0.15)',
+  amber: '#f59e0b', amberA:'rgba(245,158,11,0.15)',
+  pink:  '#ec4899', pinkA: 'rgba(236,72,153,0.15)',
+  purple:'#a855f7', purpleA:'rgba(168,85,247,0.15)',
+  cyan:  '#06b6d4', cyanA: 'rgba(6,182,212,0.15)',
+  teal:  '#14b8a6',
+};
+
+const CAT_COLORS = { Electronics: C.blue, Furniture: C.green, Stationery: C.amber };
+const PROD_COLORS = [C.blue, C.green, C.amber, C.pink, C.purple, C.cyan, C.teal];
+
+Chart.defaults.color = '#64748b';
+Chart.defaults.font.family = "'DM Mono', monospace";
+Chart.defaults.font.size = 11;
+
+const gridOpts = (axis) => ({
+  color: 'rgba(59,130,246,0.07)',
+  drawBorder: false
+});
+
+// ── Charts instances ──
+let chartTrend, chartDonut, chartRegion, chartProducts, chartScatter;
+
+function initCharts() {
+  chartTrend    = new Chart(document.getElementById('chartTrend'), { type: 'line', data: {}, options: {} });
+  chartDonut    = new Chart(document.getElementById('chartDonut'), { type: 'doughnut', data: {}, options: {} });
+  chartRegion   = new Chart(document.getElementById('chartRegion'), { type: 'bar', data: {}, options: {} });
+  chartProducts = new Chart(document.getElementById('chartProducts'), { type: 'bar', data: {}, options: {} });
+  chartScatter  = new Chart(document.getElementById('chartScatter'), { type: 'scatter', data: {}, options: {} });
+  updateAll();
+}
+
+function getFiltered() {
+  const region   = document.getElementById('filterRegion').value;
+  const category = document.getElementById('filterCategory').value;
+  const fromIdx  = +document.getElementById('dateFrom').value;
+  const toIdx    = +document.getElementById('dateTo').value;
+
+  const fromDate = new Date(2025 + Math.floor(fromIdx / 12), fromIdx % 12, 1);
+  const toDate   = new Date(2025 + Math.floor(toIdx  / 12), (toIdx % 12) + 1, 0);
+
+  return DATA.filter(d => {
+    if (region   !== 'All' && d.region   !== region)   return false;
+    if (category !== 'All' && d.category !== category) return false;
+    if (d.date < fromDate || d.date > toDate)          return false;
+    return true;
+  });
+}
+
+function fmt(n) {
+  if (n >= 1e6) return '$' + (n/1e6).toFixed(2) + 'M';
+  if (n >= 1e3) return '$' + (n/1e3).toFixed(1) + 'K';
+  return '$' + n.toFixed(0);
+}
+
+function updateKPIs(rows) {
+  const totalRev   = rows.reduce((s,r) => s + r.revenue, 0);
+  const totalOrd   = rows.length;
+  const totalUnits = rows.reduce((s,r) => s + r.units, 0);
+  const aov        = totalOrd ? totalRev / totalOrd : 0;
+
+  document.getElementById('kpiRevenue').textContent = fmt(totalRev);
+  document.getElementById('kpiOrders').textContent  = totalOrd.toLocaleString();
+  document.getElementById('kpiUnits').textContent   = totalUnits.toLocaleString();
+  document.getElementById('kpiAov').textContent     = fmt(aov);
+  document.getElementById('kpiRevenueOrders').textContent = totalOrd + ' orders';
+}
+
+function updateTrend(rows) {
+  const cats = ['Electronics', 'Furniture', 'Stationery'];
+  const fromIdx = +document.getElementById('dateFrom').value;
+  const toIdx   = +document.getElementById('dateTo').value;
+  const labels  = MONTHS.slice(fromIdx, toIdx + 1);
+
+  const datasets = cats.map((cat, i) => {
+    const colors = [C.blue, C.green, C.amber];
+    const colorA = [C.blueA, C.greenA, C.amberA];
+    const data = labels.map((_, mi) => {
+      const realIdx = fromIdx + mi;
+      const y = 2025 + Math.floor(realIdx / 12);
+      const m = realIdx % 12;
+      return rows.filter(d => d.category === cat && d.date.getFullYear() === y && d.date.getMonth() === m)
+                 .reduce((s, d) => s + d.revenue, 0);
+    });
+    return {
+      label: cat,
+      data,
+      borderColor: colors[i],
+      backgroundColor: colorA[i],
+      fill: true,
+      tension: 0.45,
+      pointBackgroundColor: colors[i],
+      pointRadius: 3,
+      pointHoverRadius: 6,
+      borderWidth: 2.5,
+    };
+  });
+
+  chartTrend.data = { labels, datasets };
+  chartTrend.options = {
+    responsive: true,
+    interaction: { mode: 'index', intersect: false },
+    plugins: {
+      legend: { position: 'top', labels: { boxWidth: 10, padding: 18, color: '#94a3b8' } },
+      tooltip: {
+        backgroundColor: '#0f172a',
+        borderColor: 'rgba(59,130,246,0.3)',
+        borderWidth: 1,
+        callbacks: { label: ctx => ' ' + ctx.dataset.label + ': ' + fmt(ctx.raw) }
+      }
+    },
+    scales: {
+      x: { grid: gridOpts(), ticks: { maxTicksLimit: 8 } },
+      y: { grid: gridOpts(), ticks: { callback: v => fmt(v) } }
+    }
+  };
+  chartTrend.update();
+}
+
+function updateDonut(rows) {
+  const cats = ['Electronics', 'Furniture', 'Stationery'];
+  const vals = cats.map(c => rows.filter(d => d.category === c).reduce((s,d) => s + d.revenue, 0));
+  const total = vals.reduce((a,b) => a+b, 0);
+
+  chartDonut.data = {
+    labels: cats,
+    datasets: [{
+      data: vals,
+      backgroundColor: [C.blue, C.green, C.amber],
+      hoverBackgroundColor: [C.blue, C.green, C.amber],
+      borderColor: '#0f172a',
+      borderWidth: 3,
+      hoverOffset: 8,
+    }]
+  };
+  chartDonut.options = {
+    responsive: true,
+    cutout: '68%',
+    plugins: {
+      legend: { position: 'bottom', labels: { boxWidth: 10, padding: 14, color: '#94a3b8' } },
+      tooltip: {
+        backgroundColor: '#0f172a',
+        borderColor: 'rgba(59,130,246,0.3)',
+        borderWidth: 1,
+        callbacks: {
+          label: ctx => {
+            const pct = total ? ((ctx.raw/total)*100).toFixed(1) : 0;
+            return ' ' + ctx.label + ': ' + fmt(ctx.raw) + ' (' + pct + '%)';
+          }
+        }
+      }
+    }
+  };
+  chartDonut.update();
+}
+
+function updateRegion(rows) {
+  const regions = ['East','West','North','South'];
+  const vals = regions.map(r => rows.filter(d => d.region === r).reduce((s,d) => s + d.revenue, 0));
+  const max = Math.max(...vals);
+
+  chartRegion.data = {
+    labels: regions,
+    datasets: [{
+      label: 'Revenue',
+      data: vals,
+      backgroundColor: vals.map(v => v === max ? C.blue : 'rgba(59,130,246,0.35)'),
+      borderColor: vals.map(v => v === max ? C.blue : 'rgba(59,130,246,0.5)'),
+      borderWidth: 1,
+      borderRadius: 6,
+    }]
+  };
+  chartRegion.options = {
+    responsive: true,
+    indexAxis: 'y',
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#0f172a',
+        borderColor: 'rgba(59,130,246,0.3)',
+        borderWidth: 1,
+        callbacks: { label: ctx => ' ' + fmt(ctx.raw) }
+      }
+    },
+    scales: {
+      x: { grid: gridOpts(), ticks: { callback: v => fmt(v) } },
+      y: { grid: { display: false } }
+    }
+  };
+  chartRegion.update();
+}
+
+function updateProducts(rows) {
+  const prods = ['Laptop','Phone','Headphones','Chair','Desk','Notebook','Pen'];
+  const vals = prods.map(p => rows.filter(d => d.product === p).reduce((s,d) => s + d.revenue, 0));
+  const paired = prods.map((p,i) => ({ p, v: vals[i], c: PROD_COLORS[i] }))
+                      .sort((a,b) => b.v - a.v);
+
+  chartProducts.data = {
+    labels: paired.map(x => x.p),
+    datasets: [{
+      label: 'Revenue',
+      data: paired.map(x => x.v),
+      backgroundColor: paired.map(x => x.c + 'CC'),
+      borderColor: paired.map(x => x.c),
+      borderWidth: 1.5,
+      borderRadius: 6,
+    }]
+  };
+  chartProducts.options = {
+    responsive: true,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#0f172a',
+        borderColor: 'rgba(59,130,246,0.3)',
+        borderWidth: 1,
+        callbacks: { label: ctx => ' ' + fmt(ctx.raw) }
+      }
+    },
+    scales: {
+      x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+      y: { grid: gridOpts(), ticks: { callback: v => fmt(v) } }
+    }
+  };
+  chartProducts.update();
+}
+
+function updateScatter(rows) {
+  const prods = ['Laptop','Phone','Headphones','Chair','Desk','Notebook','Pen'];
+  const datasets = prods.map((p, i) => {
+    const filtered = rows.filter(d => d.product === p);
+    if (!filtered.length) return null;
+    const totalUnits = filtered.reduce((s,d) => s + d.units, 0);
+    const totalRev   = filtered.reduce((s,d) => s + d.revenue, 0);
+    return {
+      label: p,
+      data: [{ x: totalUnits, y: totalRev }],
+      backgroundColor: PROD_COLORS[i] + 'CC',
+      borderColor: PROD_COLORS[i],
+      borderWidth: 2,
+      pointRadius: 10,
+      pointHoverRadius: 14,
+    };
+  }).filter(Boolean);
+
+  chartScatter.data = { datasets };
+  chartScatter.options = {
+    responsive: true,
+    plugins: {
+      legend: { position: 'bottom', labels: { boxWidth: 8, padding: 10, color: '#94a3b8', font: { size: 10 } } },
+      tooltip: {
+        backgroundColor: '#0f172a',
+        borderColor: 'rgba(59,130,246,0.3)',
+        borderWidth: 1,
+        callbacks: {
+          label: ctx => ' ' + ctx.dataset.label + ' | Units: ' + ctx.raw.x + ' | Rev: ' + fmt(ctx.raw.y)
+        }
+      }
+    },
+    scales: {
+      x: { grid: gridOpts(), title: { display: true, text: 'Total Units Sold', color: '#64748b' }, ticks: {} },
+      y: { grid: gridOpts(), title: { display: true, text: 'Total Revenue', color: '#64748b' }, ticks: { callback: v => fmt(v) } }
+    }
+  };
+  chartScatter.update();
+}
+
+function updateAll() {
+  const rows = getFiltered();
+  updateKPIs(rows);
+  updateTrend(rows);
+  updateDonut(rows);
+  updateRegion(rows);
+  updateProducts(rows);
+  updateScatter(rows);
+}
+
+// date slider labels
+function updateSliderLabels() {
+  const fi = +document.getElementById('dateFrom').value;
+  const ti = +document.getElementById('dateTo').value;
+  document.getElementById('dateFromLabel').textContent = MONTHS[fi];
+  document.getElementById('dateToLabel').textContent   = MONTHS[ti];
+}
+
+document.getElementById('filterRegion').addEventListener('change', updateAll);
+document.getElementById('filterCategory').addEventListener('change', updateAll);
+document.getElementById('dateFrom').addEventListener('input', () => {
+  const fi = +document.getElementById('dateFrom').value;
+  const ti = +document.getElementById('dateTo').value;
+  if (fi > ti) document.getElementById('dateTo').value = fi;
+  updateSliderLabels();
+  updateAll();
+});
+document.getElementById('dateTo').addEventListener('input', () => {
+  const fi = +document.getElementById('dateFrom').value;
+  const ti = +document.getElementById('dateTo').value;
+  if (ti < fi) document.getElementById('dateFrom').value = ti;
+  updateSliderLabels();
+  updateAll();
+});
+
+function resetFilters() {
+  document.getElementById('filterRegion').value   = 'All';
+  document.getElementById('filterCategory').value = 'All';
+  document.getElementById('dateFrom').value = 0;
+  document.getElementById('dateTo').value   = 16;
+  updateSliderLabels();
+  updateAll();
+}
+
+// init
+updateSliderLabels();
+initCharts();
+</script>
+</body>
+</html>
